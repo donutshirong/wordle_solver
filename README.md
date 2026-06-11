@@ -1,3 +1,3 @@
 Wordle Solver
 
-Live Demo: 
+Live Demo: https://donutshirong.github.io/wordle_solver/

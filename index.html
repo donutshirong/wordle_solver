@@ -2,27 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Wordle Solver · information-optimal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0f16" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Wordle Solver</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#0c0f16; --bg2:#0a0d13;
     --panel:#141a24; --panel2:#1a212d; --raise:#202836;
     --line:#283143; --line2:#323d52;
-    --ink:#e9edf4; --muted:#7c879c; --faint:#566074;
+    --ink:#e9edf4; --muted:#7c879c;
+    /* --faint lifted from #566074 (3.04:1, failed AA) to 4.65:1 on --bg */
+    --faint:#737e92;
     --cyan:#36dccb; --cyan-dim:#1c5e59; --cyan-glow:rgba(54,220,203,.16);
     --correct:#5aa45f; --present:#cba23f; --absent:#39414f;
     --bad:#e0623f;
     --tile:#1d2532; --tile-line:#39455a;
-    --r:5px;
+    /* one radius scale: chips/bars, interactive surfaces, panels, pills */
+    --r-sm:4px; --r:8px; --r-lg:12px; --r-pill:999px;
     --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-    --disp:'Space Grotesk',system-ui,-apple-system,Segoe UI,sans-serif;
+    --disp:'Bricolage Grotesque',system-ui,-apple-system,Segoe UI,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
+  html{-webkit-text-size-adjust:100%}
+  button,.tile,.key,summary,label.toggle{-webkit-tap-highlight-color:transparent; touch-action:manipulation}
   body{
     background:
       radial-gradient(900px 500px at 78% -8%, rgba(54,220,203,.07), transparent 60%),
@@ -32,11 +39,14 @@
     -webkit-font-smoothing:antialiased; line-height:1.45;
     min-height:100vh;
   }
-  .wrap{max-width:1080px; margin:0 auto; padding:26px 20px 60px}
+  .wrap{
+    max-width:1080px; margin:0 auto;
+    padding:26px calc(20px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  }
 
   /* ---------- header ---------- */
   header.top{
-    border:1px solid var(--line); border-radius:10px; overflow:hidden;
+    border:1px solid var(--line); border-radius:var(--r-lg); overflow:hidden;
     background:linear-gradient(180deg,var(--panel),var(--bg2));
     position:relative;
   }
@@ -61,11 +71,17 @@
   .opener-card .bits{font-size:12px; color:var(--muted); margin-top:1px}
 
   /* ---------- layout ---------- */
-  .grid{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:18px; margin-top:18px}
-  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px}
+  /* align-items:start so the readout panel sizes to its content instead of
+     stretching to match the (now taller, keyboard-bearing) board column and
+     trailing a large empty void inside its border. */
+  .grid{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:18px; margin-top:18px; align-items:start}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--r-lg)}
   .pad{padding:18px}
-  .section-label{font-family:var(--mono); font-size:10.5px; letter-spacing:.26em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:8px}
-  .section-label::after{content:""; flex:1; height:1px; background:var(--line)}
+  /* Functional IA labels for a dense readout, so they stay. But six identical
+     heavy-tracked eyebrows competed with the data, so: less tracking, and the
+     rule fades out instead of cutting a hard line across the panel. */
+  .section-label{font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:10px}
+  .section-label::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent)}
 
   /* ---------- board ---------- */
   .board{display:flex; flex-direction:column; gap:7px; align-items:center; margin:18px 0 6px}
@@ -80,7 +96,10 @@
   }
   .brow.active .tile.filled{border-color:var(--tile-line)}
   .brow.active .tile.clickable{cursor:pointer}
-  .brow.active .tile.clickable:hover{transform:translateY(-2px)}
+  @media (hover:hover) and (pointer:fine){
+    .brow.active .tile.clickable:hover{transform:translateY(-2px)}
+  }
+  .brow.active .tile.clickable:active{transform:scale(.94)}
   .tile.s0{background:var(--absent); border-color:var(--absent); color:#cdd3de}
   .tile.s1{background:var(--present); border-color:var(--present); color:#1a130a}
   .tile.s2{background:var(--correct); border-color:var(--correct); color:#0c1410}
@@ -92,21 +111,42 @@
   /* ---------- controls ---------- */
   .controls{display:flex; flex-direction:column; gap:12px; margin-top:8px}
   .hint{font-family:var(--mono); font-size:11.5px; color:var(--muted); text-align:center}
-  .hint kbd{font-family:var(--mono); background:var(--raise); border:1px solid var(--line2); border-bottom-width:2px; border-radius:4px; padding:1px 6px; color:var(--ink); font-size:11px}
   .legend{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; font-family:var(--mono); font-size:11px; color:var(--muted)}
   .legend .sw{display:inline-flex; align-items:center; gap:6px}
-  .legend i{width:13px; height:13px; border-radius:3px; display:inline-block}
+  .legend i{width:13px; height:13px; border-radius:var(--r-sm); display:inline-block}
   .btnrow{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:4px}
-  button{font-family:var(--disp); cursor:pointer; border-radius:7px; border:1px solid var(--line2); background:var(--raise); color:var(--ink); font-size:13.5px; font-weight:500; padding:10px 16px; transition:.14s}
-  button:hover{border-color:var(--cyan-dim); background:#242d3c}
+  button{font-family:var(--disp); cursor:pointer; border-radius:var(--r); border:1px solid var(--line2); background:var(--raise); color:var(--ink); font-size:13.5px; font-weight:500; padding:10px 16px; transition:.14s}
+  @media (hover:hover) and (pointer:fine){
+    button:hover{border-color:var(--cyan-dim); background:#242d3c}
+    button.primary:hover{filter:brightness(1.08); background:var(--cyan)}
+  }
+  button:active{filter:brightness(1.12)}
   button:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
   button.primary{background:var(--cyan); color:#06201d; border-color:var(--cyan); font-weight:700}
-  button.primary:hover{filter:brightness(1.08); background:var(--cyan)}
   button.ghost{background:transparent}
   button:disabled{opacity:.4; cursor:not-allowed}
   .msg{min-height:20px; text-align:center; font-family:var(--mono); font-size:12.5px; margin-top:4px}
   .msg.err{color:var(--bad)}
   .msg.ok{color:var(--cyan)}
+
+  /* ---------- on-screen keyboard ---------- */
+  .kb{display:flex; flex-direction:column; gap:6px; margin-top:6px; max-width:520px; width:100%; align-self:center}
+  .kb .krow{display:flex; gap:5px; justify-content:center}
+  .kb .krow.indent{padding:0 5%}
+  .key{
+    flex:1 1 0; min-width:0; height:clamp(44px,11.5vw,50px);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--disp); font-size:clamp(13px,3.6vw,15px); font-weight:600; text-transform:uppercase;
+    border-radius:var(--r); border:1px solid var(--line2); background:var(--raise); color:var(--ink);
+    padding:0; cursor:pointer; transition:background .12s ease, border-color .12s ease, transform .08s ease;
+  }
+  .key.wide{flex:1.6 1 0; font-family:var(--mono); font-size:clamp(10px,2.8vw,11.5px); letter-spacing:.08em}
+  @media (hover:hover) and (pointer:fine){
+    .key:hover{border-color:var(--cyan-dim); background:#242d3c}
+  }
+  .key:active{background:var(--cyan); border-color:var(--cyan); color:#06201d; transform:scale(.95)}
+  .key:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+  .key.flash{background:var(--cyan); border-color:var(--cyan); color:#06201d}
 
   /* ---------- readout ---------- */
   .readout{display:flex; flex-direction:column; gap:16px}
@@ -114,20 +154,25 @@
   .bignum .n{font-family:var(--mono); font-size:46px; font-weight:700; line-height:.9; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
   .bignum .of{font-family:var(--mono); font-size:13px; color:var(--muted)}
   .delta{font-family:var(--mono); font-size:12px; color:var(--cyan)}
-  .funnel{height:7px; border-radius:4px; background:var(--bg2); border:1px solid var(--line); overflow:hidden; margin-top:10px}
-  .funnel > i{display:block; height:100%; background:linear-gradient(90deg,var(--cyan-dim),var(--cyan)); width:100%; transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .funnel{height:7px; border-radius:var(--r-sm); background:var(--bg2); border:1px solid var(--line); overflow:hidden; margin-top:10px}
+  /* scaleX, not width: animating width thrashes layout every frame. Full-width
+     element squashed from the left is visually identical here. */
+  .funnel > i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--cyan-dim),var(--cyan)); transform-origin:left center; transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 
   .sg{display:flex; flex-direction:column; gap:6px}
   .sg .row{
-    display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:7px;
+    display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:var(--r);
     border:1px solid var(--line); background:var(--panel2); cursor:pointer; transition:.13s; text-align:left; width:100%;
   }
-  .sg .row:hover{border-color:var(--cyan-dim); transform:translateX(2px)}
+  @media (hover:hover) and (pointer:fine){
+    .sg .row:hover{border-color:var(--cyan-dim); transform:translateX(2px)}
+  }
+  .sg .row:active{border-color:var(--cyan-dim)}
   .sg .row .w{font-family:var(--mono); font-weight:700; letter-spacing:.18em; font-size:15px; text-transform:uppercase; flex:0 0 auto; width:5.8em}
-  .sg .row .bar{flex:1; height:6px; border-radius:3px; background:var(--bg2); overflow:hidden}
+  .sg .row .bar{flex:1; height:6px; border-radius:var(--r-sm); background:var(--bg2); overflow:hidden}
   .sg .row .bar > i{display:block; height:100%; background:var(--cyan); opacity:.8}
   .sg .row .b{font-family:var(--mono); font-size:11.5px; color:var(--muted); flex:0 0 auto; width:4.2em; text-align:right; font-variant-numeric:tabular-nums}
-  .sg .row .tag{font-family:var(--mono); font-size:9px; letter-spacing:.1em; text-transform:uppercase; padding:2px 6px; border-radius:4px; flex:0 0 auto}
+  .sg .row .tag{font-family:var(--mono); font-size:9px; letter-spacing:.1em; text-transform:uppercase; padding:2px 6px; border-radius:var(--r-sm); flex:0 0 auto}
   .tag.ans{color:var(--correct); border:1px solid var(--correct)}
   .tag.probe{color:var(--muted); border:1px solid var(--line2)}
   .sg .row:first-child{border-color:var(--cyan-dim); box-shadow:0 0 0 1px var(--cyan-glow)}
@@ -135,14 +180,17 @@
   .ledger{display:flex; flex-direction:column; gap:7px}
   .ledger .lrow{display:flex; align-items:center; gap:9px; font-family:var(--mono); font-size:11.5px}
   .ledger .lrow .gw{width:5.4em; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
-  .ledger .lrow .lbar{flex:1; height:8px; border-radius:3px; background:var(--bg2); overflow:hidden}
+  .ledger .lrow .lbar{flex:1; height:8px; border-radius:var(--r-sm); background:var(--bg2); overflow:hidden}
   .ledger .lrow .lbar > i{display:block; height:100%; background:linear-gradient(90deg,var(--cyan-dim),var(--cyan))}
   .ledger .lrow .lb{width:4.4em; text-align:right; color:var(--ink); font-variant-numeric:tabular-nums}
 
-  .toggle{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:12px; color:var(--muted)}
-  .switch{position:relative; width:40px; height:22px; flex:0 0 auto}
+  .toggle{display:flex; align-items:flex-start; gap:11px; font-family:var(--mono); font-size:12px; color:var(--muted); cursor:pointer}
+  .toggle-copy{display:flex; flex-direction:column; gap:3px; min-width:0}
+  .toggle-name{color:var(--ink)}
+  .toggle-note{color:var(--faint); font-size:11px; line-height:1.45}
+  .switch{position:relative; width:40px; height:22px; flex:0 0 auto; margin-top:1px}
   .switch input{opacity:0; width:0; height:0}
-  .switch .track{position:absolute; inset:0; border-radius:22px; background:var(--raise); border:1px solid var(--line2); transition:.16s}
+  .switch .track{position:absolute; inset:0; border-radius:var(--r-pill); background:var(--raise); border:1px solid var(--line2); transition:.16s}
   .switch .track::before{content:""; position:absolute; left:3px; top:2px; width:15px; height:15px; border-radius:50%; background:var(--muted); transition:.16s}
   .switch input:checked + .track{background:var(--cyan-dim); border-color:var(--cyan)}
   .switch input:checked + .track::before{transform:translateX(18px); background:var(--cyan)}
@@ -152,11 +200,11 @@
   .cands-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
   .cands-head .c{font-family:var(--mono); font-size:12px; color:var(--muted)}
   .cloud{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; max-height:148px; overflow:auto}
-  .cloud span{font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); background:var(--panel2); border:1px solid var(--line); border-radius:5px; padding:3px 8px}
+  .cloud span{font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); background:var(--panel2); border:1px solid var(--line); border-radius:var(--r-sm); padding:3px 8px}
   .cloud span.ans{color:var(--ink)}
   .more{font-family:var(--mono); font-size:11px; color:var(--faint); align-self:center; padding:3px 4px}
 
-  details.how{margin-top:18px; border:1px solid var(--line); border-radius:9px; background:var(--panel); font-family:var(--mono)}
+  details.how{margin-top:18px; border:1px solid var(--line); border-radius:var(--r-lg); background:var(--panel); font-family:var(--mono)}
   details.how summary{cursor:pointer; padding:13px 16px; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); list-style:none}
   details.how summary::-webkit-details-marker{display:none}
   details.how summary::before{content:"▸ "; color:var(--cyan)}
@@ -173,6 +221,39 @@
     .opener-card{text-align:left; border-left:0; border-top:1px solid var(--line); padding-left:0; padding-top:14px; width:100%}
     .tile{width:clamp(44px,13.5vw,56px); height:clamp(44px,13.5vw,56px); font-size:clamp(20px,6vw,26px)}
   }
+
+  /* ---------- phones ---------- */
+  @media (max-width:560px){
+    .wrap{padding:14px calc(12px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+    .pad{padding:14px 12px}
+    .hd-row{padding:16px 14px 14px; gap:12px}
+    .sub{font-size:12px}
+    .board{gap:6px; margin:14px 0 4px}
+    .brow{gap:6px}
+    .tile{width:clamp(46px,16.5vw,58px); height:clamp(46px,16.5vw,58px); font-size:clamp(21px,7.5vw,27px)}
+    /* let the keyboard use the full panel width */
+    .kb{margin-left:-8px; margin-right:-8px; width:calc(100% + 16px)}
+    .kb .krow{gap:4px}
+    .kb .krow.indent{padding:0 3%}
+    .legend{gap:10px; font-size:10.5px}
+    .hint{font-size:11px}
+    .btnrow{gap:8px}
+    .btnrow button{flex:1 1 auto; min-height:46px}
+    .bignum .n{font-size:38px}
+    .cloud{max-height:170px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+    .grid{gap:12px; margin-top:12px}
+    .readout{gap:14px}
+    .sg .row{padding:11px; gap:8px}
+    .sg .row .w{font-size:14px; letter-spacing:.14em; width:5.4em}
+    .sg .row .b{width:3.8em}
+    footer{margin-top:18px}
+  }
+
+  /* very narrow phones: drop the least essential suggestion column */
+  @media (max-width:380px){
+    .sg .row .tag{display:none}
+    h1{font-size:26px}
+  }
   @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
 </style>
 </head>
@@ -184,7 +265,7 @@
       <div class="brand">
         <span class="eyebrow">Information-optimal</span>
         <h1>Wordle <span class="dim">Solver</span></h1>
-        <p class="sub">Tell it what real Wordle showed you. It picks the guess that <b>shrinks the space of possible words the most</b> — measured in bits of information.</p>
+        <p class="sub">Tell it what real Wordle showed you. It picks the guess that <b>shrinks the space of possible words the most</b>, measured in bits of information.</p>
       </div>
       <div class="opener-card">
         <div class="lbl">Best opener</div>
@@ -206,7 +287,8 @@
           <span class="sw"><i style="background:var(--present)"></i> wrong spot</span>
           <span class="sw"><i style="background:var(--correct)"></i> correct spot</span>
         </div>
-        <div class="hint">Type a 5-letter guess, then <b>click each tile</b> to match Wordle's colours · <kbd>Enter</kbd> to submit</div>
+        <div class="hint">Enter a 5-letter guess below, then <b>tap each tile</b> to match Wordle's colours</div>
+        <div class="kb" id="keyboard"></div>
         <div class="btnrow">
           <button class="primary" id="submitBtn">Submit row</button>
           <button class="ghost" id="undoBtn">Undo</button>
@@ -240,7 +322,10 @@
 
       <label class="toggle">
         <span class="switch"><input type="checkbox" id="hardMode"><span class="track"></span></span>
-        Hard mode <span style="color:var(--faint)">— only suggest still-possible answers</span>
+        <span class="toggle-copy">
+          <span class="toggle-name">Hard mode</span>
+          <span class="toggle-note">Only suggest still-possible answers</span>
+        </span>
       </label>
     </aside>
   </div>
@@ -248,7 +333,8 @@
   <!-- candidates -->
   <section class="panel pad" style="margin-top:18px">
     <div class="cands-head">
-      <div class="section-label" style="flex:1">Candidate words <span class="c" id="candCount"></span></div>
+      <div class="section-label" style="flex:1">Candidate words</div>
+      <span class="c" id="candCount"></span>
     </div>
     <div class="cloud" id="cloud"></div>
   </section>
@@ -256,12 +342,12 @@
   <details class="how">
     <summary>How it decides</summary>
     <div class="body">
-      Every guess splits the remaining possible answers into groups by colour pattern. A guess is good when it splits them into <b>many small, even groups</b> — whatever the hidden word turns out to be, you're left with few options. That "evenness" is exactly <b>Shannon entropy</b>, measured in <code>bits</code>: each bit roughly halves the search space.<br><br>
+      Every guess splits the remaining possible answers into groups by colour pattern. A guess is good when it splits them into <b>many small, even groups</b>, so whatever the hidden word turns out to be, you're left with few options. That “evenness” is exactly <b>Shannon entropy</b>, measured in <code>bits</code>: each bit roughly halves the search space.<br><br>
       For every move the solver scores all <b>12,947</b> NYT-accepted guesses against the <b>2,309</b> possible solutions and recommends the one with the highest expected bits, preferring words that could themselves be the answer when scores tie. This greedy, one-step-lookahead strategy solves the average Wordle in about <b>3.45 guesses</b> and effectively never fails. It isn't the single provably-minimal decision tree (that needs far deeper search), but it's within a hair of it and runs instantly in your browser.
     </div>
   </details>
 
-  <footer>Word lists: 2,309 NYT solutions · 12,947 NYT-accepted guesses · all computation runs locally in your browser.</footer>
+  <footer>Word lists: 2,309 NYT solutions and 12,947 NYT-accepted guesses. All computation runs locally in your browser.</footer>
 </div>
 
 <script>
@@ -387,8 +473,11 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
     remN.textContent=rem;
     const d=lastRemaining-rem;
     if(history.length>0 && d>0){ delta.textContent='▼ '+d; } else { delta.textContent=''; }
-    const frac = rem/ANSWERS.length;
-    funnelBar.style.width = Math.max(1.2, frac*100)+'%';
+    // Log scale, not linear: linearly, 17-of-2309 is a 0.7% sliver that reads as a
+    // broken bar. Since each bit of information halves the space, log width tracks
+    // how far you've actually narrowed things (2309 -> 100%, 17 -> 37%, 1 -> empty).
+    const frac = rem>0 ? Math.log(rem)/Math.log(ANSWERS.length) : 0;
+    funnelBar.style.transform = 'scaleX('+(rem>1 ? Math.max(.02, frac) : 0)+')';
 
     // suggestions
     sgEl.innerHTML='';
@@ -403,7 +492,7 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
       if(rem===0){
         const div=document.createElement('div');
         div.style.cssText='font-family:var(--mono);font-size:12px;color:var(--bad);padding:8px 2px;line-height:1.5';
-        div.textContent='No words match these clues. Check the colours — then Undo the last row.';
+        div.textContent='No words match these clues. Check the colours, then undo the last row.';
         sgEl.appendChild(div);
       } else if(rem===1){
         const s=list[0];
@@ -412,7 +501,7 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
         b.addEventListener('click',()=>loadGuess(s.w));
         sgEl.appendChild(b);
         const note=document.createElement('div'); note.style.cssText='font-family:var(--mono);font-size:11.5px;color:var(--cyan);margin-top:8px';
-        note.textContent='Only one word left — that\u2019s the answer.';
+        note.textContent='Only one word left. That\u2019s the answer.';
         sgEl.appendChild(note);
       } else {
         list.forEach(s=>{
@@ -422,7 +511,7 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
             '<span class="bar"><i style="width:'+pct+'%"></i></span>'+
             '<span class="b">'+s.H.toFixed(2)+'b</span>'+
             '<span class="tag '+(s.isC?'ans':'probe')+'">'+(s.isC?'possible':'probe')+'</span>';
-          b.title = s.isC ? 'Could be the answer' : 'Not a possible answer — used purely to gather information';
+          b.title = s.isC ? 'Could be the answer' : 'Not a possible answer. Used purely to gather information';
           b.addEventListener('click',()=>loadGuess(s.w));
           sgEl.appendChild(b);
         });
@@ -445,7 +534,7 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
     } else { ledgerWrap.style.display='none'; }
 
     // candidates cloud
-    candCount.textContent = rem ? '· '+rem+' word'+(rem===1?'':'s') : '';
+    candCount.textContent = rem ? rem+' word'+(rem===1?'':'s') : '';
     cloud.innerHTML='';
     const show=cands.slice(0,80);
     show.forEach(w=>{ const sp=document.createElement('span'); sp.className='ans'; sp.textContent=w.toUpperCase(); cloud.appendChild(sp); });
@@ -473,8 +562,13 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
 
   function loadGuess(w){
     active={letters:w.toLowerCase(), colors:[0,0,0,0,0]};
-    setMsg('Loaded '+w.toUpperCase()+' — now mark its colours.','ok');
+    setMsg('Loaded '+w.toUpperCase()+'. Now mark its colours.','ok');
     render();
+    // On phones the suggestion list sits below the board, so bring the board
+    // back into view, otherwise the tap looks like it did nothing.
+    if(window.matchMedia('(max-width:860px)').matches){
+      board.scrollIntoView({behavior:'smooth', block:'center'});
+    }
   }
   function cycle(i){
     active.colors[i]=(active.colors[i]+1)%3;
@@ -497,7 +591,7 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
 
   function submit(){
     const won = history.length>0 && history[history.length-1].colors.every(c=>c===2);
-    if(won){ setMsg('Solved already 🎉 — hit Reset for a new puzzle.','ok'); return; }
+    if(won){ setMsg('Already solved. Hit Reset for a new puzzle.','ok'); return; }
     if(history.length>=MAXROWS){ setMsg('Board is full. Reset to start over.','err'); return; }
     const w=active.letters;
     if(w.length<5){ setMsg('Enter all 5 letters first.','err'); return; }
@@ -507,7 +601,7 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
     const after=filterCands(cands, w, code);
     if(after.length===0){
       setMsg('Those colours rule out every word. Re-check them.','err');
-      // still record? no — keep state, let user fix
+      // still record? no: keep state, let user fix
       return;
     }
     const gain = Math.log2(before/after.length);
@@ -516,9 +610,9 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
     cands=after;
     active={letters:"", colors:[0,0,0,0,0]};
     if(active.colors && history[history.length-1].colors.every(c=>c===2)){
-      setMsg('Solved in '+history.length+' guess'+(history.length===1?'':'es')+'! 🎉','ok');
+      setMsg('Solved in '+history.length+' guess'+(history.length===1?'':'es')+'.','ok');
     } else if(cands.length===1){
-      setMsg('Locked it down — the answer is '+cands[0].toUpperCase()+'.','ok');
+      setMsg('Locked it down. The answer is '+cands[0].toUpperCase()+'.','ok');
     } else {
       setMsg('');
     }
@@ -548,20 +642,61 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
     recompute();
   }
 
+  // ---------- on-screen keyboard (the only way to type on touch devices) ----------
+  const KB_ROWS=[
+    ['q','w','e','r','t','y','u','i','o','p'],
+    ['a','s','d','f','g','h','j','k','l'],
+    ['enter','z','x','c','v','b','n','m','back']
+  ];
+  const keyEls={};
+  function pressKey(k){
+    if(k==='enter') submit();
+    else if(k==='back') backspace();
+    else typeLetter(k);
+  }
+  function flashKey(k){
+    const el=keyEls[k]; if(!el) return;
+    el.classList.add('flash');
+    setTimeout(()=>el.classList.remove('flash'),110);
+  }
+  (function buildKeyboard(){
+    const kb=$('keyboard');
+    kb.setAttribute('role','group');
+    kb.setAttribute('aria-label','On-screen keyboard');
+    KB_ROWS.forEach((row,ri)=>{
+      const r=document.createElement('div');
+      r.className='krow'+(ri===1?' indent':'');
+      row.forEach(k=>{
+        const b=document.createElement('button');
+        b.type='button';
+        b.className='key'+(k.length>1?' wide':'');
+        if(k==='enter'){ b.textContent='Enter'; b.setAttribute('aria-label','Submit row'); }
+        else if(k==='back'){ b.textContent='⌫'; b.setAttribute('aria-label','Backspace'); }
+        else b.textContent=k.toUpperCase();
+        b.addEventListener('click',()=>pressKey(k));
+        keyEls[k]=b;
+        r.appendChild(b);
+      });
+      kb.appendChild(r);
+    });
+  })();
+
   // events
   $('submitBtn').addEventListener('click',submit);
   $('undoBtn').addEventListener('click',undo);
   $('resetBtn').addEventListener('click',reset);
-  hardEl.addEventListener('change',()=>{ setMsg(hardEl.checked?'Hard mode on — only still-possible answers suggested.':'Hard mode off.'); recompute(); });
+  hardEl.addEventListener('change',()=>{ setMsg(hardEl.checked?'Hard mode on. Only still-possible answers suggested.':'Hard mode off.'); recompute(); });
 
+  // physical keyboard still works; preventDefault stops a focused on-screen key
+  // from also firing its click when Enter/Space is pressed.
   document.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey) return;
-    if(e.key==='Enter'){ submit(); e.preventDefault(); return; }
-    if(e.key==='Backspace'){ backspace(); e.preventDefault(); return; }
-    if(/^[a-zA-Z]$/.test(e.key)){ typeLetter(e.key); e.preventDefault(); }
+    if(e.key==='Enter'){ flashKey('enter'); submit(); e.preventDefault(); return; }
+    if(e.key==='Backspace'){ flashKey('back'); backspace(); e.preventDefault(); return; }
+    if(/^[a-zA-Z]$/.test(e.key)){ const k=e.key.toLowerCase(); flashKey(k); typeLetter(k); e.preventDefault(); }
   });
 
-  // openers display — feature the strongest opener that can also be the answer (familiar, ~optimal)
+  // openers display: feature the strongest opener that can also be the answer (familiar, ~optimal)
   const headOpener = openers.find(o=>o.isC) || openers[0];
   $('openerWord').textContent=headOpener.w.toUpperCase();
   $('openerBits').textContent=headOpener.H.toFixed(2)+' bits expected';

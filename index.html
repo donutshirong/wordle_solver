@@ -85,9 +85,12 @@
 
   /* ---------- board ---------- */
   .board{display:flex; flex-direction:column; gap:7px; align-items:center; margin:18px 0 6px}
-  .brow{display:flex; gap:7px}
+  /* Tiles flex to fill the row rather than being sized from vw: 100vw counts
+     the scrollbar, so a vw-derived tile forced the panel wider than the page
+     on narrow screens. max-width caps the row at the old 58px tile size. */
+  .brow{display:flex; gap:7px; width:100%; max-width:318px}
   .tile{
-    width:58px; height:58px; border-radius:var(--r);
+    flex:1 1 0; min-width:0; aspect-ratio:1; border-radius:var(--r);
     display:flex; align-items:center; justify-content:center;
     font-size:27px; font-weight:700; text-transform:uppercase; letter-spacing:0;
     background:var(--tile); border:2px solid var(--line); color:var(--ink);
@@ -219,7 +222,8 @@
     .grid{grid-template-columns:1fr}
     .hd-row{flex-direction:column; align-items:flex-start}
     .opener-card{text-align:left; border-left:0; border-top:1px solid var(--line); padding-left:0; padding-top:14px; width:100%}
-    .tile{width:clamp(44px,13.5vw,56px); height:clamp(44px,13.5vw,56px); font-size:clamp(20px,6vw,26px)}
+    .brow{max-width:308px}
+    .tile{font-size:clamp(20px,6vw,26px)}
   }
 
   /* ---------- phones ---------- */
@@ -229,8 +233,8 @@
     .hd-row{padding:16px 14px 14px; gap:12px}
     .sub{font-size:12px}
     .board{gap:6px; margin:14px 0 4px}
-    .brow{gap:6px}
-    .tile{width:clamp(46px,16.5vw,58px); height:clamp(46px,16.5vw,58px); font-size:clamp(21px,7.5vw,27px)}
+    .brow{gap:6px; max-width:314px}
+    .tile{font-size:clamp(21px,7.5vw,27px)}
     /* let the keyboard use the full panel width */
     .kb{margin-left:-8px; margin-right:-8px; width:calc(100% + 16px)}
     .kb .krow{gap:4px}
@@ -254,6 +258,150 @@
     .sg .row .tag{display:none}
     h1{font-size:26px}
   }
+  /* ---------- guided demo ---------- */
+  .demo-replay{
+    align-self:flex-start; margin-top:2px;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--cyan); background:transparent; border:1px solid var(--cyan-dim); padding:7px 11px;
+  }
+  @media (hover:hover) and (pointer:fine){
+    .demo-replay:hover{background:var(--cyan-glow); border-color:var(--cyan)}
+  }
+
+  .demo{
+    position:fixed; inset:0; z-index:60;
+    display:flex; align-items:center; justify-content:center;
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    background:rgba(6,9,14,.74); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
+    animation:demoFade .2s ease;
+  }
+  .demo[hidden]{display:none}
+  @keyframes demoFade{from{opacity:0}to{opacity:1}}
+  .demo-card{
+    width:min(460px,100%); max-height:100%; display:flex; flex-direction:column;
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--line2); border-radius:var(--r-lg);
+    box-shadow:0 24px 60px rgba(0,0,0,.55); overflow:hidden;
+    animation:demoRise .26s cubic-bezier(.2,.7,.2,1);
+  }
+  @keyframes demoRise{from{opacity:0; transform:translateY(14px) scale(.98)}to{opacity:1; transform:none}}
+
+  .demo-head{display:flex; align-items:center; gap:12px; padding:13px 14px 13px 16px; border-bottom:1px solid var(--line)}
+  .demo-dots{display:flex; gap:6px; flex:1}
+  .demo-dots i{width:22px; height:3px; border-radius:var(--r-pill); background:var(--line2); transition:background .25s ease}
+  .demo-dots i.on{background:var(--cyan)}
+  button.demo-skip{background:transparent; border:0; padding:6px 6px; font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
+  @media (hover:hover) and (pointer:fine){ button.demo-skip:hover{color:var(--ink); background:transparent; border:0} }
+
+  /* fixed-height stage so copy below never jumps between steps */
+  .demo-stage{
+    flex:0 0 auto; height:190px; position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; padding:14px 16px;
+    background:radial-gradient(420px 190px at 50% 0%, rgba(54,220,203,.07), transparent 70%), var(--bg2);
+    border-bottom:1px solid var(--line);
+  }
+  .demo-copy{padding:16px 18px 2px}
+  .demo-eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.28em; text-transform:uppercase; color:var(--cyan)}
+  .demo-copy h2{font-size:19px; font-weight:700; margin:7px 0 0; letter-spacing:-.01em; line-height:1.2}
+  .demo-copy p{font-family:var(--mono); font-size:12.5px; line-height:1.6; color:var(--muted); margin:8px 0 0}
+  .demo-copy p b{color:var(--ink); font-weight:500}
+  .demo-nav{display:flex; gap:10px; padding:16px 18px}
+  .demo-nav button{flex:1; min-height:44px}
+
+  /* stage: mini board */
+  .dm-board{display:flex; flex-direction:column; align-items:center}
+  .dm-row{display:flex; gap:6px}
+  .dm-tile{
+    width:clamp(38px,10.5vw,46px); height:clamp(38px,10.5vw,46px); border-radius:var(--r);
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(17px,4.8vw,21px); font-weight:700; text-transform:uppercase;
+    background:var(--tile); border:2px solid var(--line); color:var(--ink);
+    transition:background .2s ease, border-color .2s ease, transform .14s ease;
+  }
+  .dm-tile.filled{border-color:var(--tile-line)}
+  .dm-tile.s0{background:var(--absent); border-color:var(--absent); color:#cdd3de}
+  .dm-tile.s1{background:var(--present); border-color:var(--present); color:#1a130a}
+  .dm-tile.s2{background:var(--correct); border-color:var(--correct); color:#0c1410}
+  .dm-tile.pop{animation:pop .16s ease}
+
+  /* stage: mini keyboard */
+  .dm-kb{display:flex; flex-direction:column; gap:4px; margin-top:13px; width:min(304px,100%)}
+  .dm-krow{display:flex; gap:4px; justify-content:center}
+  .dm-krow.indent{padding:0 5%}
+  .dm-key{
+    flex:1 1 0; min-width:0; height:19px; border-radius:var(--r-sm);
+    background:var(--raise); border:1px solid var(--line2); color:var(--faint);
+    font-family:var(--disp); font-size:9px; font-weight:600; text-transform:uppercase;
+    display:flex; align-items:center; justify-content:center;
+    transition:background .12s ease, color .12s ease, border-color .12s ease, transform .12s ease;
+  }
+  .dm-key.hit{background:var(--cyan); border-color:var(--cyan); color:#06201d; transform:scale(.88)}
+
+  /* stage: ghost cursor + tap ripple */
+  .dm-cursor{position:absolute; left:0; top:0; z-index:2; opacity:0; pointer-events:none;
+    transition:transform .48s cubic-bezier(.4,.05,.2,1), opacity .2s ease}
+  .dm-cursor.on{opacity:1}
+  .dm-cursor > span{display:block; transition:transform .12s ease; filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))}
+  .dm-cursor.tap > span{transform:scale(.72)}
+  .dm-ripple{position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%;
+    border:2px solid var(--cyan); pointer-events:none; z-index:1; animation:dmRipple .5s ease-out forwards}
+  @keyframes dmRipple{from{opacity:.9; transform:scale(.3)}to{opacity:0; transform:scale(3.4)}}
+
+  /* stage: counter + funnel */
+  .dm-stat{width:100%; max-width:300px; font-family:var(--mono)}
+  .dm-big{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap}
+  .dm-big .n{font-size:38px; font-weight:700; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+  .dm-big .of{font-size:11px; color:var(--muted)}
+  .dm-big .d{font-size:11px; color:var(--cyan); opacity:0; transition:opacity .3s ease}
+  .dm-big .d.on{opacity:1}
+  .dm-funnel{height:7px; border-radius:var(--r-sm); background:var(--bg2); border:1px solid var(--line); overflow:hidden; margin-top:11px}
+  .dm-funnel > i{display:block; height:100%; width:100%; transform-origin:left center;
+    background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));
+    transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .dm-chips{display:flex; flex-wrap:wrap; gap:5px; margin-top:13px; min-height:46px; align-content:flex-start}
+  .dm-chip{font-size:10px; letter-spacing:.09em; text-transform:uppercase; padding:3px 7px;
+    border-radius:var(--r-sm); border:1px solid var(--line2); background:var(--panel2); color:var(--muted);
+    opacity:0; transform:translateY(5px); animation:dmChip .3s ease forwards}
+  .dm-chip b{color:var(--cyan); font-weight:500}
+  @keyframes dmChip{to{opacity:1; transform:none}}
+
+  /* stage: suggestion rows */
+  .dm-sg{width:100%; max-width:312px; display:flex; flex-direction:column; gap:7px; font-family:var(--mono)}
+  .dm-sgrow{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:var(--r);
+    border:1px solid var(--line); background:var(--panel2);
+    opacity:0; transform:translateX(-10px); animation:dmSg .34s cubic-bezier(.2,.7,.2,1) forwards}
+  .dm-sgrow.top{border-color:var(--cyan-dim); box-shadow:0 0 0 1px var(--cyan-glow)}
+  .dm-sgrow .w{font-weight:700; letter-spacing:.16em; font-size:13px; text-transform:uppercase; width:5.2em; flex:0 0 auto}
+  .dm-sgrow .bar{flex:1; height:5px; border-radius:var(--r-sm); background:var(--bg2); overflow:hidden}
+  .dm-sgrow .bar > i{display:block; height:100%; width:0; background:var(--cyan); opacity:.8;
+    transition:width .55s cubic-bezier(.2,.7,.2,1)}
+  .dm-sgrow .b{font-size:10.5px; color:var(--muted); width:3.8em; text-align:right; flex:0 0 auto; font-variant-numeric:tabular-nums}
+  .dm-tag{font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; padding:2px 5px; border-radius:var(--r-sm); flex:0 0 auto}
+  @keyframes dmSg{to{opacity:1; transform:none}}
+
+  /* Phones: full screen. The stage sits under the header and the copy is pinned
+     to the bottom within thumb reach, so the slack on a tall phone falls in the
+     middle as breathing room rather than stretching the animation panel. */
+  @media (max-width:560px){
+    .demo{padding:0}
+    .demo-card{width:100%; height:100%; max-width:none; border:0; border-radius:0}
+    /* fills the slack so the backdrop stays continuous instead of banding,
+       with the animation centred in whatever room is left above the copy */
+    .demo-stage{flex:1 1 auto; height:auto; min-height:170px; border-bottom:0}
+    .demo-copy{padding:16px; border-top:1px solid var(--line)}
+    .demo-copy h2{font-size:18px}
+    .demo-nav{padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+  }
+  /* short/landscape viewports: give the copy the room instead of the animation */
+  @media (max-height:600px) and (min-width:561px){
+    .demo-stage{height:150px}
+    .dm-chips{min-height:24px}
+  }
+  @media (max-width:380px){
+    .dm-sgrow .dm-tag{display:none}
+    .dm-sgrow .w{width:4.8em; font-size:12px}
+  }
+
   @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
 </style>
 </head>
@@ -266,6 +414,7 @@
         <span class="eyebrow">Information-optimal</span>
         <h1>Wordle <span class="dim">Solver</span></h1>
         <p class="sub">Tell it what real Wordle showed you. It picks the guess that <b>shrinks the space of possible words the most</b>, measured in bits of information.</p>
+        <button class="demo-replay" id="demoReplay" type="button">▶ How to use it</button>
       </div>
       <div class="opener-card">
         <div class="lbl">Best opener</div>
@@ -348,6 +497,26 @@
   </details>
 
   <footer>Word lists: 2,309 NYT solutions and 12,947 NYT-accepted guesses. All computation runs locally in your browser.</footer>
+</div>
+
+<!-- first-run guided tour; markup is a shell, each step's stage is built in JS -->
+<div class="demo" id="demo" hidden role="dialog" aria-modal="true" aria-labelledby="demoTitle">
+  <div class="demo-card">
+    <div class="demo-head">
+      <div class="demo-dots" id="demoDots" role="presentation"></div>
+      <button class="demo-skip" id="demoSkip" type="button">Skip</button>
+    </div>
+    <div class="demo-stage" id="demoStage" aria-hidden="true"></div>
+    <div class="demo-copy">
+      <div class="demo-eyebrow" id="demoEyebrow"></div>
+      <h2 id="demoTitle"></h2>
+      <p id="demoBody"></p>
+    </div>
+    <div class="demo-nav">
+      <button class="ghost" id="demoBack" type="button">Back</button>
+      <button class="primary" id="demoNext" type="button">Next</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -704,6 +873,354 @@ const TOP_OPENERS=[["soare",5.885],["roate",5.885],["raise",5.878],["reast",5.86
   // init
   recompute();
   render();
+})();
+</script>
+
+<script>
+/* ---------- guided demo ----------
+   A skippable first-run tour. Deliberately isolated from the solver above: it
+   animates its own mock board and never touches the real state, so a fault in
+   the tour can't take the tool down with it. Every step walks one puzzle —
+   RAISE against the answer CLASH — and the numbers are the solver's own
+   (RAISE + grey/yellow/grey/green/grey leaves 22 words, 6.71 bits). */
+(function(){
+  "use strict";
+  const SEEN_KEY = 'wordleSolverTourSeen.v1';
+  const overlay = document.getElementById('demo');
+  if(!overlay) return;
+
+  const card    = overlay.querySelector('.demo-card');
+  const stage   = document.getElementById('demoStage');
+  const dotsEl  = document.getElementById('demoDots');
+  const eyebrow = document.getElementById('demoEyebrow');
+  const titleEl = document.getElementById('demoTitle');
+  const bodyEl  = document.getElementById('demoBody');
+  const backBtn = document.getElementById('demoBack');
+  const nextBtn = document.getElementById('demoNext');
+  const skipBtn = document.getElementById('demoSkip');
+
+  const CURSOR_SVG =
+    '<svg width="19" height="19" viewBox="0 0 19 19" fill="none" aria-hidden="true">' +
+    '<path d="M2.5 1.4 15.2 9.1l-5.3 1.1-2.4 5-5-13.8Z" fill="#e9edf4" stroke="#0c0f16" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+
+  // ---------- scheduling ----------
+  // Every step restarts the clock. `token` invalidates in-flight frames and
+  // callbacks from the step we just left, so a fast tapper never sees two
+  // sequences animating over each other.
+  let timers = [], token = 0;
+  function reduced(){ return window.matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  function stop(){ timers.forEach(clearTimeout); timers = []; token++; }
+  function at(ms, fn){
+    const my = token;
+    timers.push(setTimeout(()=>{ if(my === token) fn(); }, reduced() ? 0 : ms));
+  }
+  function el(tag, cls, html){
+    const n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(html != null) n.innerHTML = html;
+    return n;
+  }
+
+  // count up/down with an ease-out, honouring the same token guard
+  function tween(node, from, to, ms){
+    if(reduced()){ node.textContent = to.toLocaleString(); return; }
+    const my = token, t0 = performance.now();
+    (function frame(now){
+      if(my !== token) return;
+      const k = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      node.textContent = Math.round(from + (to - from) * e).toLocaleString();
+      if(k < 1) requestAnimationFrame(frame);
+    })(performance.now());
+  }
+
+  // 2,309 -> 1 is invisible on a linear bar, so the demo bar is logarithmic:
+  // it reads as "how much of the search space is left" rather than a raw ratio.
+  // floored so the bar keeps a visible sliver at n=1 instead of disappearing
+  function logScale(n){ return Math.max(0.02, Math.log(n) / Math.log(2309)); }
+
+  // ---------- shared stage pieces ----------
+  function buildRow(word, cls){
+    const wrap = el('div', 'dm-board'), row = el('div', 'dm-row');
+    for(let i = 0; i < 5; i++){
+      const t = el('div', 'dm-tile' + (cls ? ' ' + cls : ''));
+      t.textContent = word ? word[i] : '';
+      if(word) t.classList.add('filled');
+      row.appendChild(t);
+    }
+    wrap.appendChild(row);
+    return { wrap, row, tiles: [...row.children] };
+  }
+
+  function addCursor(){
+    const c = el('div', 'dm-cursor', '<span>' + CURSOR_SVG + '</span>');
+    stage.appendChild(c);
+    return c;
+  }
+  function pointAt(cursor, target){
+    const s = stage.getBoundingClientRect(), r = target.getBoundingClientRect();
+    cursor.style.transform = 'translate(' +
+      (r.left - s.left + r.width * 0.5 - 4) + 'px,' +
+      (r.top - s.top + r.height * 0.55 - 3) + 'px)';
+  }
+  function tapAt(cursor, target){
+    cursor.classList.add('tap');
+    at(150, ()=> cursor.classList.remove('tap'));
+    const s = stage.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const dot = el('i', 'dm-ripple');
+    dot.style.left = (r.left - s.left + r.width / 2) + 'px';
+    dot.style.top  = (r.top - s.top + r.height / 2) + 'px';
+    stage.appendChild(dot);
+    at(520, ()=> dot.remove());
+  }
+
+  // ---------- steps ----------
+  const STEPS = [
+    {
+      eyebrow: 'Stuck?',
+      title: 'Having difficulty with Wordle?',
+      body: 'This solver cuts down the words it could still be. Tell it what Wordle showed you, and it works out which guess rules out the most — so you go from thousands of possibilities to just a handful.',
+      run(){
+        const box  = el('div', 'dm-stat');
+        const big  = el('div', 'dm-big');
+        const n    = el('span', 'n', '2,309');
+        const d    = el('span', 'd', '');
+        const of   = el('span', 'of', 'words still possible');
+        big.append(n, of, d);
+        const funnel = el('div', 'dm-funnel');
+        const bar = el('i'); funnel.appendChild(bar);
+        const chips = el('div', 'dm-chips');
+        box.append(big, funnel, chips);
+        stage.appendChild(box);
+
+        const beats = [
+          { to: 22, chip: 'raise <b>&minus;6.71 bits</b>' },
+          { to: 2,  chip: 'shalt <b>&minus;3.48 bits</b>' },
+          { to: 1,  chip: 'slash <b>solved</b>' }
+        ];
+        let from = 2309, t = 450;
+        beats.forEach(b => {
+          at(t, ()=>{
+            tween(n, from, b.to, 620);
+            bar.style.transform = 'scaleX(' + logScale(b.to).toFixed(3) + ')';
+            of.textContent = b.to === 1 ? 'word left — solved' : 'words still possible';
+            chips.appendChild(el('span', 'dm-chip', b.chip));
+            d.textContent = 'guess ' + (chips.children.length);
+            d.classList.add('on');
+          });
+          from = b.to; t += 900;
+        });
+      }
+    },
+    {
+      eyebrow: 'Step 1 of 4',
+      title: 'Type the guess you actually played',
+      body: 'Use the on-screen keys or your physical keyboard. Any of the <b>12,947</b> Wordle-accepted words is fair game.',
+      run(){
+        const { wrap, tiles } = buildRow('', null);
+        const kb = el('div', 'dm-kb');
+        const ROWS = [
+          ['q','w','e','r','t','y','u','i','o','p'],
+          ['a','s','d','f','g','h','j','k','l'],
+          ['z','x','c','v','b','n','m']
+        ];
+        const keys = {};
+        ROWS.forEach((r, i) => {
+          const kr = el('div', 'dm-krow' + (i ? ' indent' : ''));
+          r.forEach(k => { const b = el('div', 'dm-key', k); keys[k] = b; kr.appendChild(b); });
+          kb.appendChild(kr);
+        });
+        const col = el('div');
+        col.style.cssText = 'display:flex;flex-direction:column;align-items:center;width:100%';
+        col.append(wrap, kb);
+        stage.appendChild(col);
+
+        'raise'.split('').forEach((ch, i) => {
+          at(420 + i * 300, ()=>{
+            const k = keys[ch];
+            if(k){ k.classList.add('hit'); at(140, ()=> k.classList.remove('hit')); }
+            const tile = tiles[i];
+            tile.textContent = ch;
+            tile.classList.add('filled', 'pop');
+            at(200, ()=> tile.classList.remove('pop'));
+          });
+        });
+      }
+    },
+    {
+      eyebrow: 'Step 2 of 4',
+      title: 'Tap each tile to match Wordle',
+      body: 'Tapping a tile cycles it <b>grey → yellow → green</b>. Set the five tiles to exactly the colours Wordle gave you.',
+      run(){
+        const { wrap, tiles } = buildRow('raise', 's0');
+        stage.appendChild(wrap);
+        const cursor = addCursor();
+
+        // RAISE against CLASH: A is present, S is correct, the rest are absent.
+        const taps = [ { i: 1, to: 's1' }, { i: 3, to: 's2' }, { i: 3, to: 's2' } ];
+        at(300, ()=>{ cursor.classList.add('on'); pointAt(cursor, tiles[1]); });
+        let t = 850;
+        taps.forEach((tap, n) => {
+          at(t, ()=>{
+            const tile = tiles[tap.i];
+            pointAt(cursor, tile);
+            at(430, ()=>{
+              tapAt(cursor, tile);
+              // second tap on S goes yellow first, then green — the real cycle
+              const next = (tap.i === 3 && n === 1) ? 's1' : tap.to;
+              tile.classList.remove('s0','s1','s2');
+              tile.classList.add(next, 'pop');
+              at(200, ()=> tile.classList.remove('pop'));
+            });
+          });
+          t += 900;
+        });
+        at(t + 300, ()=> cursor.classList.remove('on'));
+      }
+    },
+    {
+      eyebrow: 'Step 3 of 4',
+      title: 'Submit the row',
+      body: 'The solver replays your colours against every remaining candidate and discards anything that contradicts them. Those five tiles just removed <b>2,287 words</b>.',
+      run(){
+        const box = el('div', 'dm-stat');
+        const big = el('div', 'dm-big');
+        const n = el('span', 'n', '2,309');
+        const d = el('span', 'd', '');
+        big.append(n, el('span', 'of', '/ 2,309 words'), d);
+        const funnel = el('div', 'dm-funnel');
+        const bar = el('i'); bar.style.transform = 'scaleX(1)'; funnel.appendChild(bar);
+        const { wrap, tiles } = buildRow('raise', null);
+        ['s0','s1','s0','s2','s0'].forEach((c, i) => tiles[i].classList.add(c, 'filled'));
+        wrap.style.marginTop = '14px';
+        wrap.style.transform = 'scale(.78)';
+        box.append(big, funnel, wrap);
+        stage.appendChild(box);
+
+        at(520, ()=>{
+          tween(n, 2309, 22, 760);
+          bar.style.transform = 'scaleX(' + logScale(22).toFixed(3) + ')';
+        });
+        at(1150, ()=>{ d.textContent = '+6.71 bits'; d.classList.add('on'); });
+      }
+    },
+    {
+      eyebrow: 'Step 4 of 4',
+      title: 'Play the top suggestion',
+      body: 'The solver ranks what to guess next by how much it expects to learn. Tap any row to drop that word straight into your board — then repeat until it is solved.',
+      run(){
+        const list = el('div', 'dm-sg');
+        const rows = [
+          { w: 'shalt', h: 3.48, ans: false },
+          { w: 'slash', h: 3.41, ans: true  },
+          { w: 'sloth', h: 3.39, ans: false }
+        ];
+        const max = rows[0].h;
+        const bars = [];
+        rows.forEach((r, i) => {
+          const row = el('div', 'dm-sgrow' + (i === 0 ? ' top' : ''));
+          row.style.animationDelay = (reduced() ? 0 : 220 + i * 150) + 'ms';
+          const bar = el('div', 'bar');
+          const fill = el('i');
+          bar.appendChild(fill);
+          bars.push({ fill, pct: (r.h / max) * 100 });
+          row.append(
+            el('span', 'w', r.w),
+            bar,
+            el('span', 'b', r.h.toFixed(2) + 'b'),
+            el('span', 'dm-tag ' + (r.ans ? 'tag ans' : 'tag probe'), r.ans ? 'possible' : 'probe')
+          );
+          list.appendChild(row);
+        });
+        stage.appendChild(list);
+        const cursor = addCursor();
+
+        at(560, ()=> bars.forEach(b => { b.fill.style.width = b.pct.toFixed(1) + '%'; }));
+        at(1100, ()=>{ cursor.classList.add('on'); pointAt(cursor, list.children[0]); });
+        at(1700, ()=> tapAt(cursor, list.children[0]));
+        at(2300, ()=> cursor.classList.remove('on'));
+      }
+    }
+  ];
+
+  // ---------- navigation ----------
+  let idx = 0, opener = null;
+
+  STEPS.forEach(()=> dotsEl.appendChild(el('i')));
+
+  function show(i){
+    stop();
+    idx = i;
+    const s = STEPS[i];
+    eyebrow.textContent = s.eyebrow;
+    titleEl.textContent = s.title;
+    bodyEl.innerHTML = s.body;
+    [...dotsEl.children].forEach((d, n) => d.classList.toggle('on', n <= i));
+    backBtn.disabled = i === 0;
+    nextBtn.textContent = i === STEPS.length - 1 ? 'Start solving' : 'Next';
+    skipBtn.textContent = i === STEPS.length - 1 ? 'Close' : 'Skip';
+    stage.innerHTML = '';
+    // The build is deferred a frame so the cursor can measure laid-out tiles.
+    // It must re-check the token: two fast taps would otherwise queue two
+    // builds behind a single clear and stack both stages on top of each other.
+    const my = token;
+    requestAnimationFrame(()=>{
+      if(my !== token) return;
+      stage.innerHTML = '';
+      s.run();
+    });
+  }
+
+  function open(){
+    opener = document.activeElement;
+    overlay.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    show(0);
+    nextBtn.focus();
+  }
+
+  function close(){
+    stop();
+    overlay.hidden = true;
+    stage.innerHTML = '';
+    document.documentElement.style.overflow = '';
+    try{ localStorage.setItem(SEEN_KEY, '1'); }catch(e){}
+    if(opener && opener.focus) opener.focus();
+    opener = null;
+  }
+
+  function next(){ idx < STEPS.length - 1 ? show(idx + 1) : close(); }
+  function back(){ if(idx > 0) show(idx - 1); }
+
+  nextBtn.addEventListener('click', next);
+  backBtn.addEventListener('click', back);
+  skipBtn.addEventListener('click', close);
+  document.getElementById('demoReplay').addEventListener('click', open);
+  overlay.addEventListener('click', e => { if(e.target === overlay) close(); });
+
+  // Capture phase: while the tour is up, keystrokes must not reach the solver's
+  // own document-level handler and start filling the real board behind it.
+  document.addEventListener('keydown', e => {
+    if(overlay.hidden) return;
+    if(e.metaKey || e.ctrlKey || e.altKey) return;   // leave browser shortcuts alone
+    if(e.key === 'Tab'){
+      const f = [...card.querySelectorAll('button:not([disabled])')];
+      if(!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if(e.shiftKey && document.activeElement === first){ last.focus(); e.preventDefault(); }
+      else if(!e.shiftKey && document.activeElement === last){ first.focus(); e.preventDefault(); }
+      return;
+    }
+    if(e.key === 'Escape') close();
+    else if(e.key === 'ArrowRight') next();
+    else if(e.key === 'ArrowLeft') back();
+    e.stopPropagation();
+    if(e.key !== 'Enter' && e.key !== ' ') e.preventDefault();
+  }, true);
+
+  let seen = false;
+  try{ seen = localStorage.getItem(SEEN_KEY) === '1'; }catch(e){}
+  if(!seen) open();
 })();
 </script>
 </body>
